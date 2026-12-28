@@ -1,0 +1,112 @@
+{% extends "reservas/base.html" %}
+
+{% block title %}Catálogo de Espacios — Reservas FIS{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <header class="page-head">
+      <div>
+        <h1>Catálogo de laboratorios y áreas de estudio</h1>
+        <p>Explora los espacios del Edificio FIS filtrando por tipo, piso, aforo mínimo o equipamiento disponible.</p>
+      </div>
+      <a href="{% url 'planificador' %}" class="btn btn-gold btn-sm">Abrir planificador horario</a>
+    </header>
+
+    <form method="get" class="filter-bar">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="c_q">Buscar espacio</label>
+          <input id="c_q" type="text" name="q" value="{{ q }}" placeholder="Código, nombre o ubicación..." class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="c_tipo">Tipo</label>
+          <select id="c_tipo" name="tipo" class="form-control">
+            <option value="">Todos</option>
+            <option value="Laboratorio" {% if tipo == 'Laboratorio' %}selected{% endif %}>Laboratorio</option>
+            <option value="AreaEstudio" {% if tipo == 'AreaEstudio' %}selected{% endif %}>Área de Estudio</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="c_piso">Piso</label>
+          <select id="c_piso" name="piso" class="form-control">
+            <option value="">Todos</option>
+            <option value="3" {% if piso == '3' %}selected{% endif %}>Piso 3</option>
+            <option value="4" {% if piso == '4' %}selected{% endif %}>Piso 4</option>
+            <option value="5" {% if piso == '5' %}selected{% endif %}>Piso 5</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="c_aforo">Aforo mínimo</label>
+          <input id="c_aforo" type="number" name="aforo_min" min="1" value="{{ aforo_min }}" placeholder="Ej. 10" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="c_eq">Equipamiento</label>
+          <input id="c_eq" type="text" name="equipamiento" value="{{ equipamiento }}" placeholder="Ej. Proyector" class="form-control" />
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border);margin-top:4px;">
+        <label class="inline-form" style="font-size:.88rem;cursor:pointer;">
+          <input type="checkbox" name="todos" value="1" {% if mostrar_no_alquilables %}checked{% endif %} />
+          <span>Incluir los 8 laboratorios de uso universitario exclusivo (Piso 4)</span>
+        </label>
+        <div class="inline-form">
+          <a href="{% url 'catalogo' %}" class="btn btn-outline btn-sm">Restablecer</a>
+          <button type="submit" class="btn btn-primary btn-sm">Filtrar catálogo</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="card-grid-3">
+      {% for esp in espacios %}
+        <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+              <span class="badge {% if esp.tipo == 'Laboratorio' %}badge-lab{% else %}badge-area{% endif %}">
+                {{ esp.etiqueta_tipo }} · Piso {{ esp.piso }}
+              </span>
+              {% if not esp.alquilable %}
+                <span class="badge badge-muted">Uso universitario</span>
+              {% elif esp.estado == 'Activo' %}
+                <span class="badge badge-area">Disponible</span>
+              {% else %}
+                <span class="badge badge-warn">{{ esp.estado }}</span>
+              {% endif %}
+            </div>
+
+            <h3>{{ esp.codigo }} — {{ esp.nombre }}</h3>
+            <p style="font-size:.85rem;color:var(--text-muted);margin:6px 0 10px;">
+              {{ esp.ubicacion }}<br />
+              Aforo máx. <strong>{{ esp.aforo_maximo }} personas</strong> · {{ esp.horario_apertura|time:"H:i" }}–{{ esp.horario_cierre|time:"H:i" }}
+            </p>
+            <p style="font-size:.88rem;margin-bottom:12px;">{{ esp.descripcion }}</p>
+
+            {% if esp.equipamientos.all %}
+              <div class="equip-pills">
+                {% for eq in esp.equipamientos.all|slice:":4" %}
+                  <span class="badge badge-muted">{{ eq.nombre }} ({{ eq.cantidad }})</span>
+                {% endfor %}
+                {% if esp.equipamientos.all|length > 4 %}
+                  <span class="badge badge-muted">+{{ esp.equipamientos.all|length|add:"-4" }} más</span>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+
+          <a href="{% url 'espacio_detalle' esp.codigo %}"
+             class="btn {% if esp.esta_disponible_general %}btn-navy{% else %}btn-outline{% endif %} btn-sm btn-block">
+            {% if esp.esta_disponible_general %}Ver disponibilidad y solicitar{% else %}Consultar ficha informativa{% endif %}
+          </a>
+        </article>
+      {% empty %}
+        <div class="empty-state" style="grid-column:1/-1;">
+          <h3>No se encontraron espacios</h3>
+          <p style="color:var(--text-muted);margin:8px 0 16px;">Ajusta el tipo, piso o aforo mínimo para ampliar los resultados.</p>
+          <a href="{% url 'catalogo' %}" class="btn btn-primary btn-sm">Mostrar catálogo completo</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

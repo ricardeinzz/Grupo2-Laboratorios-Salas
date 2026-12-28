@@ -1,0 +1,97 @@
+{% extends "reservas/base.html" %}
+
+{% block title %}Bandeja de Avales Docentes — Reservas FIS{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <header class="page-head">
+      <div>
+        <span class="badge badge-lab" style="margin-bottom:8px;">Avales docentes · Perfil Profesor</span>
+        <h1>Bandeja de avales docentes</h1>
+        <p>Las solicitudes estudiantiles de laboratorio requieren tu respaldo antes de pasar a autorización en el Piso 3.</p>
+      </div>
+    </header>
+
+    <section class="card" style="margin-bottom:28px;">
+      <h2 style="margin-bottom:16px;">Solicitudes pendientes de tu aval</h2>
+
+      {% for r in pendientes %}
+        <article class="approval-item">
+          <div class="approval-body">
+            <div class="equip-pills" style="margin-bottom:8px;">
+              <span class="badge badge-lab">{{ r.espacio.codigo }} · Piso {{ r.espacio.piso }}</span>
+              <span class="badge badge-warn">Pendiente de aval</span>
+              {% if r.requiere_software %}
+                <span class="badge badge-danger">Software: {{ r.software_requerido }}</span>
+              {% endif %}
+            </div>
+            <h3>Solicitud #{{ r.id }} — {{ r.solicitante.nombre }}</h3>
+            <p style="font-size:.86rem;color:var(--text-muted);margin:4px 0 8px;">
+              {{ r.solicitante.correo }} · Fecha: <strong>{{ r.fecha|date:"d/m/Y" }}</strong> · Horario: <strong>{{ r.hora_inicio|time:"H:i" }}–{{ r.hora_fin|time:"H:i" }}</strong> · Asistentes: <strong>{{ r.asistentes }}</strong>
+            </p>
+            <p style="font-size:.9rem;">Motivo: {{ r.motivo }}</p>
+          </div>
+
+          <form method="post" class="approval-form">
+            {% csrf_token %}
+            <input type="hidden" name="reserva_id" value="{{ r.id }}" />
+            <div class="form-group" style="margin-bottom:10px;">
+              <label for="obs_{{ r.id }}">Observación docente (opcional)</label>
+              <input id="obs_{{ r.id }}" type="text" name="observacion" placeholder="Ej. Avalado para práctica del curso..." class="form-control" />
+            </div>
+            <div class="inline-form">
+              <button type="submit" name="accion" value="avalar" class="btn btn-gold btn-sm" style="flex:1;">Confirmar aval</button>
+              <button type="submit" name="accion" value="rechazar" class="btn btn-danger btn-sm">Rechazar</button>
+            </div>
+          </form>
+        </article>
+      {% empty %}
+        <div class="empty-state">
+          <p style="color:var(--text-muted);">No tienes solicitudes estudiantiles pendientes de aval en este momento.</p>
+        </div>
+      {% endfor %}
+    </section>
+
+    <section class="card">
+      <h2 style="margin-bottom:14px;">Historial de avales procesados</h2>
+      <div class="table-wrap">
+        <table class="fis-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Estudiante</th>
+              <th>Laboratorio</th>
+              <th>Fecha y horario</th>
+              <th>Decisión docente</th>
+              <th>Estado actual</th>
+              <th>Observación</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in historial %}
+              <tr>
+                <td>#{{ r.id }}</td>
+                <td>{{ r.solicitante.nombre }}</td>
+                <td><strong>{{ r.espacio.codigo }}</strong></td>
+                <td>{{ r.fecha|date:"d/m/Y" }} · {{ r.hora_inicio|time:"H:i" }}–{{ r.hora_fin|time:"H:i" }}</td>
+                <td>
+                  <span class="badge {% if r.aval_confirmado %}badge-area{% else %}badge-danger{% endif %}">
+                    {% if r.aval_confirmado %}Avalado{% else %}Rechazado{% endif %}
+                  </span>
+                </td>
+                <td>{{ r.etiqueta_estado }}</td>
+                <td><small style="color:var(--text-muted);">{{ r.observacion_profesor|default:"—" }}</small></td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="7" style="color:var(--text-muted);">Todavía no se han procesado avales docentes.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}

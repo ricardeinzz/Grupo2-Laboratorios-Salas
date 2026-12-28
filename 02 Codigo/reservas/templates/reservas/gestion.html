@@ -1,0 +1,425 @@
+{% extends "reservas/base.html" %}
+
+{% block title %}Gestión Piso 3 (Personal Encargado) — Reservas FIS{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <header class="page-head">
+      <div>
+        <span class="badge badge-warn" style="margin-bottom:8px;">Personal Encargado · Piso 3</span>
+        <h1>Panel operativo de permisos y espacios</h1>
+        <p>Autoriza permisos de uso, actualiza el catálogo de laboratorios y aulas, controla el equipamiento y registra bloqueos horarios.</p>
+      </div>
+      <a href="{% url 'reportes_uso' %}" class="btn btn-gold btn-sm">Ver reportes de uso</a>
+    </header>
+
+    <nav class="floor-tabs" aria-label="Secciones de gestión">
+      <a href="?tab=permisos" class="floor-tab {% if tab == 'permisos' %}active{% endif %}">Permisos y estados ({{ pendientes_autorizacion|length }})</a>
+      <a href="?tab=espacios" class="floor-tab {% if tab == 'espacios' %}active{% endif %}">Laboratorios y áreas ({{ espacios_todos|length }})</a>
+      <a href="?tab=equipamiento" class="floor-tab {% if tab == 'equipamiento' %}active{% endif %}">Equipamiento</a>
+      <a href="?tab=bloqueos" class="floor-tab {% if tab == 'bloqueos' %}active{% endif %}">Bloqueos horarios ({{ bloqueos_todos|length }})</a>
+    </nav>
+
+    {% if tab == 'permisos' %}
+      <section class="card" style="margin-bottom:24px;">
+        <h2 style="margin-bottom:14px;">Solicitudes listas para autorización</h2>
+        <div class="table-wrap">
+          <table class="fis-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Espacio</th>
+                <th>Solicitante</th>
+                <th>Fecha y horario</th>
+                <th>Aval y detalle</th>
+                <th>Decisión</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in pendientes_autorizacion %}
+                <tr>
+                  <td>#{{ r.id }}</td>
+                  <td>
+                    <strong>{{ r.espacio.codigo }}</strong><br />
+                    <span class="badge {% if r.espacio.tipo == 'Laboratorio' %}badge-lab{% else %}badge-area{% endif %}">{{ r.espacio.etiqueta_tipo }}</span>
+                  </td>
+                  <td>
+                    {{ r.solicitante.nombre }}<br />
+                    <small style="color:var(--text-muted);">{{ r.solicitante.etiqueta_rol }} · {{ r.asistentes }} pers.</small>
+                  </td>
+                  <td>
+                    {{ r.fecha|date:"d/m/Y" }}<br />
+                    <small style="color:var(--text-muted);">{{ r.hora_inicio|time:"H:i" }}–{{ r.hora_fin|time:"H:i" }}</small>
+                  </td>
+                  <td>
+                    {% if r.requiere_aval_docente %}
+                      <span class="badge badge-area">Avalado por {{ r.profesor_aval.nombre }}</span>
+                    {% else %}
+                      <small style="color:var(--text-muted);">Sin aval adicional</small>
+                    {% endif %}
+                    {% if r.requiere_software %}<br /><span class="badge badge-warn">Software: {{ r.software_requerido }}</span>{% endif %}
+                    <br /><small>{{ r.motivo }}</small>
+                  </td>
+                  <td style="min-width:250px;">
+                    <form method="post">
+                      {% csrf_token %}
+                      <input type="hidden" name="tab" value="permisos" />
+                      <input type="hidden" name="accion" value="estado_reserva" />
+                      <input type="hidden" name="reserva_id" value="{{ r.id }}" />
+                      <input type="text" name="observacion" placeholder="Observación opcional..." class="form-control" style="margin-bottom:8px;padding:7px 10px;font-size:.84rem;" />
+                      <div class="inline-form">
+                        <button type="submit" name="nuevo_estado" value="Aprobada" class="btn btn-gold btn-sm">Autorizar</button>
+                        <button type="submit" name="nuevo_estado" value="Cancelada" class="btn btn-danger btn-sm">Rechazar</button>
+                      </div>
+                    </form>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="6" style="color:var(--text-muted);">No hay solicitudes pendientes de autorización en este momento.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" style="margin-bottom:24px;">
+        <h2 style="margin-bottom:14px;">Reservas aprobadas en curso</h2>
+        <div class="table-wrap">
+          <table class="fis-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Espacio</th>
+                <th>Solicitante</th>
+                <th>Fecha y horario</th>
+                <th>Cierre o cancelación</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in aprobadas_activas %}
+                <tr>
+                  <td>#{{ r.id }}</td>
+                  <td><strong>{{ r.espacio.codigo }}</strong> · Piso {{ r.espacio.piso }}</td>
+                  <td>{{ r.solicitante.nombre }} ({{ r.solicitante.etiqueta_rol }})</td>
+                  <td>{{ r.fecha|date:"d/m/Y" }} · {{ r.hora_inicio|time:"H:i" }}–{{ r.hora_fin|time:"H:i" }}</td>
+                  <td>
+                    <form method="post" class="inline-form">
+                      {% csrf_token %}
+                      <input type="hidden" name="tab" value="permisos" />
+                      <input type="hidden" name="accion" value="estado_reserva" />
+                      <input type="hidden" name="reserva_id" value="{{ r.id }}" />
+                      <input type="text" name="observacion" placeholder="Nota de cierre o contingencia..." class="form-control" style="width:210px;padding:7px 10px;font-size:.84rem;" />
+                      <button type="submit" name="nuevo_estado" value="Finalizada" class="btn btn-primary btn-sm">Finalizar</button>
+                      <button type="submit" name="nuevo_estado" value="Cancelada" class="btn btn-danger btn-sm">Cancelar</button>
+                    </form>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5" style="color:var(--text-muted);">No hay reservas aprobadas activas.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-bottom:8px;">Solicitudes estudiantiles en espera de aval docente</h2>
+        <p style="font-size:.86rem;color:var(--text-muted);margin-bottom:14px;">Estas solicitudes pasan a la bandeja de autorización una vez que el profesor responsable confirme el aval.</p>
+        <div class="table-wrap">
+          <table class="fis-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Laboratorio</th>
+                <th>Estudiante</th>
+                <th>Profesor asignado</th>
+                <th>Fecha y horario</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in en_espera_aval %}
+                <tr>
+                  <td>#{{ r.id }}</td>
+                  <td><strong>{{ r.espacio.codigo }}</strong></td>
+                  <td>{{ r.solicitante.nombre }}</td>
+                  <td>{{ r.profesor_aval.nombre }} ({{ r.profesor_aval.correo }})</td>
+                  <td>{{ r.fecha|date:"d/m/Y" }} · {{ r.hora_inicio|time:"H:i" }}–{{ r.hora_fin|time:"H:i" }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5" style="color:var(--text-muted);">No hay solicitudes esperando aval docente.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    {% elif tab == 'espacios' %}
+      <section class="card" style="margin-bottom:24px;">
+        <h2 style="margin-bottom:14px;">Registrar nuevo laboratorio o área de estudio</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="tab" value="espacios" />
+          <input type="hidden" name="accion" value="crear_espacio" />
+          <div class="form-row">
+            <div class="form-group">
+              <label for="new_codigo">Código</label>
+              <input id="new_codigo" type="text" name="codigo" placeholder="Ej. LAB-311" required class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="new_nombre">Nombre</label>
+              <input id="new_nombre" type="text" name="nombre" placeholder="Nombre del espacio" required class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="new_tipo">Tipo</label>
+              <select id="new_tipo" name="tipo" class="form-control">
+                <option value="Laboratorio">Laboratorio</option>
+                <option value="AreaEstudio">Área de Estudio</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="new_piso">Piso</label>
+              <select id="new_piso" name="piso" class="form-control">
+                <option value="3">Piso 3</option>
+                <option value="4">Piso 4</option>
+                <option value="5">Piso 5</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="new_ala">Ala</label>
+              <select id="new_ala" name="ala" class="form-control">
+                <option value="Izquierda">Izquierda</option>
+                <option value="Derecha">Derecha</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="new_aforo">Aforo máximo</label>
+              <input id="new_aforo" type="number" name="aforo_maximo" min="1" value="20" required class="form-control" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px;">
+            <label class="inline-form" style="font-size:.88rem;cursor:pointer;">
+              <input type="checkbox" name="alquilable" checked />
+              <span>Habilitado para alquiler en este módulo</span>
+            </label>
+            <button type="submit" class="btn btn-gold btn-sm">Crear espacio</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-bottom:14px;">Catálogo completo del Edificio FIS (Pisos 3, 4 y 5)</h2>
+        <div class="table-wrap">
+          <table class="fis-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Nombre y ubicación</th>
+                <th>Tipo</th>
+                <th>Aforo, alquiler y estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for esp in espacios_todos %}
+                <tr>
+                  <td><strong>{{ esp.codigo }}</strong></td>
+                  <td>
+                    {{ esp.nombre }}<br />
+                    <small style="color:var(--text-muted);">Piso {{ esp.piso }} · Ala {{ esp.ala }}</small>
+                  </td>
+                  <td>{{ esp.etiqueta_tipo }}</td>
+                  <td>
+                    <form method="post" class="inline-form">
+                      {% csrf_token %}
+                      <input type="hidden" name="tab" value="espacios" />
+                      <input type="hidden" name="accion" value="actualizar_espacio" />
+                      <input type="hidden" name="espacio_id" value="{{ esp.id }}" />
+                      <input type="number" name="aforo_maximo" min="1" value="{{ esp.aforo_maximo }}" class="form-control" style="width:78px;padding:6px 8px;" aria-label="Aforo máximo de {{ esp.codigo }}" />
+                      <label class="inline-form" style="font-size:.84rem;">
+                        <input type="checkbox" name="alquilable" {% if esp.alquilable %}checked{% endif %} />
+                        <span>Alquilable</span>
+                      </label>
+                      <select name="estado" class="form-control" style="width:146px;padding:6px 8px;" aria-label="Estado de {{ esp.codigo }}">
+                        <option value="Activo" {% if esp.estado == 'Activo' %}selected{% endif %}>Activo</option>
+                        <option value="Mantenimiento" {% if esp.estado == 'Mantenimiento' %}selected{% endif %}>Mantenimiento</option>
+                        <option value="Inactivo" {% if esp.estado == 'Inactivo' %}selected{% endif %}>Inactivo</option>
+                      </select>
+                      <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    {% elif tab == 'equipamiento' %}
+      <section class="card" style="margin-bottom:24px;">
+        <h2 style="margin-bottom:14px;">Agregar equipamiento a un espacio</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="tab" value="equipamiento" />
+          <input type="hidden" name="accion" value="crear_equipamiento" />
+          <div class="form-row">
+            <div class="form-group">
+              <label for="eq_esp">Espacio</label>
+              <select id="eq_esp" name="espacio_id" class="form-control">
+                {% for esp in espacios_todos %}
+                  <option value="{{ esp.id }}">{{ esp.codigo }} — {{ esp.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="eq_nom">Equipo</label>
+              <input id="eq_nom" type="text" name="nombre" placeholder="Ej. Switch Cisco, Proyector..." required class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="eq_cant">Cantidad</label>
+              <input id="eq_cant" type="number" name="cantidad" min="1" value="1" required class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="eq_est">Estado</label>
+              <select id="eq_est" name="estado" class="form-control">
+                <option value="Disponible">Disponible</option>
+                <option value="Mantenimiento">Mantenimiento</option>
+                <option value="Dañado">Dañado</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-gold btn-sm">Registrar equipo</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-bottom:14px;">Inventario registrado</h2>
+        <div class="table-wrap">
+          <table class="fis-table">
+            <thead>
+              <tr>
+                <th>Espacio</th>
+                <th>Equipo</th>
+                <th>Cantidad y estado</th>
+                <th>Eliminar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for eq in equipamientos_todos %}
+                <tr>
+                  <td><strong>{{ eq.espacio.codigo }}</strong></td>
+                  <td>{{ eq.nombre }}</td>
+                  <td>
+                    <form method="post" class="inline-form">
+                      {% csrf_token %}
+                      <input type="hidden" name="tab" value="equipamiento" />
+                      <input type="hidden" name="accion" value="estado_equipamiento" />
+                      <input type="hidden" name="equipamiento_id" value="{{ eq.id }}" />
+                      <input type="number" name="cantidad" min="1" value="{{ eq.cantidad }}" class="form-control" style="width:76px;padding:6px 8px;" aria-label="Cantidad de {{ eq.nombre }}" />
+                      <select name="estado" class="form-control" style="width:146px;padding:6px 8px;" aria-label="Estado de {{ eq.nombre }}">
+                        <option value="Disponible" {% if eq.estado == 'Disponible' %}selected{% endif %}>Disponible</option>
+                        <option value="Mantenimiento" {% if eq.estado == 'Mantenimiento' %}selected{% endif %}>Mantenimiento</option>
+                        <option value="Dañado" {% if eq.estado == 'Dañado' %}selected{% endif %}>Dañado</option>
+                      </select>
+                      <button type="submit" class="btn btn-primary btn-sm">Actualizar</button>
+                    </form>
+                  </td>
+                  <td>
+                    <form method="post">
+                      {% csrf_token %}
+                      <input type="hidden" name="tab" value="equipamiento" />
+                      <input type="hidden" name="accion" value="eliminar_equipamiento" />
+                      <input type="hidden" name="equipamiento_id" value="{{ eq.id }}" />
+                      <button type="submit" class="btn btn-danger btn-sm">Quitar</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    {% elif tab == 'bloqueos' %}
+      <section class="card" style="margin-bottom:24px;">
+        <h2 style="margin-bottom:14px;">Registrar bloqueo horario</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="tab" value="bloqueos" />
+          <input type="hidden" name="accion" value="crear_bloqueo" />
+          <div class="form-row">
+            <div class="form-group">
+              <label for="blq_esp">Espacio</label>
+              <select id="blq_esp" name="espacio_id" class="form-control">
+                {% for esp in espacios_todos %}
+                  {% if esp.alquilable %}<option value="{{ esp.id }}">{{ esp.codigo }} — {{ esp.nombre }}</option>{% endif %}
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="blq_fecha">Fecha</label>
+              <input id="blq_fecha" type="date" name="fecha" value="{{ fecha_bloqueo_default }}" required class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="blq_ini">Hora de inicio</label>
+              <input id="blq_ini" type="time" name="hora_inicio" value="13:00" required class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="blq_fin">Hora de fin</label>
+              <input id="blq_fin" type="time" name="hora_fin" value="15:00" required class="form-control" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="blq_motivo">Motivo del bloqueo</label>
+            <input id="blq_motivo" type="text" name="motivo" placeholder="Ej. Mantenimiento preventivo, clase reservada o evento académico..." required class="form-control" />
+          </div>
+          <button type="submit" class="btn btn-gold btn-sm">Crear bloqueo horario</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-bottom:14px;">Bloqueos horarios activos</h2>
+        <div class="table-wrap">
+          <table class="fis-table">
+            <thead>
+              <tr>
+                <th>Espacio</th>
+                <th>Fecha y franja</th>
+                <th>Motivo</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in bloqueos_todos %}
+                <tr>
+                  <td><strong>{{ b.espacio.codigo }}</strong></td>
+                  <td>{{ b.fecha|date:"d/m/Y" }} · {{ b.hora_inicio|time:"H:i" }}–{{ b.hora_fin|time:"H:i" }}</td>
+                  <td>{{ b.motivo }}</td>
+                  <td>
+                    <form method="post">
+                      {% csrf_token %}
+                      <input type="hidden" name="tab" value="bloqueos" />
+                      <input type="hidden" name="accion" value="eliminar_bloqueo" />
+                      <input type="hidden" name="bloqueo_id" value="{{ b.id }}" />
+                      <button type="submit" class="btn btn-danger btn-sm">Retirar</button>
+                    </form>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" style="color:var(--text-muted);">No existen bloqueos horarios registrados.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

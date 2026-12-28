@@ -1,0 +1,135 @@
+{% extends "reservas/base.html" %}
+
+{% block title %}Reportes de Uso — Reservas FIS{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <header class="page-head">
+      <div>
+        <span class="badge badge-warn" style="margin-bottom:8px;">Reportes de uso · Personal Encargado</span>
+        <h1>Reporte de uso del Edificio FIS</h1>
+        <p>Indicadores consolidados por estado, horas efectivas reservadas, tipo de espacio e inventario de equipamiento.</p>
+      </div>
+      <a href="{% url 'reportes_csv' %}?desde={{ desde|urlencode }}&hasta={{ hasta|urlencode }}&tipo={{ tipo|urlencode }}" class="btn btn-gold btn-sm">Exportar CSV</a>
+    </header>
+
+    <form method="get" class="filter-bar">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rep_desde">Desde</label>
+          <input id="rep_desde" type="date" name="desde" value="{{ desde }}" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="rep_hasta">Hasta</label>
+          <input id="rep_hasta" type="date" name="hasta" value="{{ hasta }}" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="rep_tipo">Tipo de espacio</label>
+          <select id="rep_tipo" name="tipo" class="form-control">
+            <option value="">Todos</option>
+            <option value="Laboratorio" {% if tipo == 'Laboratorio' %}selected{% endif %}>Laboratorios</option>
+            <option value="AreaEstudio" {% if tipo == 'AreaEstudio' %}selected{% endif %}>Áreas de Estudio</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        <a href="{% url 'reportes_uso' %}" class="btn btn-outline btn-sm">Limpiar</a>
+        <button type="submit" class="btn btn-primary btn-sm">Actualizar reporte</button>
+      </div>
+    </form>
+
+    <div class="kpi-strip">
+      <div class="kpi-tile">
+        <div class="kpi-num">{{ resumen.total_reservas }}</div>
+        <div class="kpi-label">Total de solicitudes</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-num kpi-gold">{{ resumen.horas_totales }} h</div>
+        <div class="kpi-label">Horas efectivas reservadas</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-num kpi-blue">{{ resumen.reservas_lab }} ({{ resumen.horas_lab }} h)</div>
+        <div class="kpi-label">Uso de laboratorios (Pisos 3 y 4)</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-num kpi-green">{{ resumen.reservas_area }} ({{ resumen.horas_area }} h)</div>
+        <div class="kpi-label">Uso de áreas de estudio (Piso 5)</div>
+      </div>
+    </div>
+
+    <div class="card-grid-2" style="margin-bottom:26px;">
+      <section class="card">
+        <h2 style="margin-bottom:14px;">Distribución por estado</h2>
+        <div class="table-wrap">
+          <table class="fis-table">
+            <thead>
+              <tr><th>Estado</th><th>Cantidad</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Pendiente de aval docente</td><td><strong>{{ resumen.por_estado.PendienteAvalProfesor }}</strong></td></tr>
+              <tr><td>Pendiente de autorización</td><td><strong>{{ resumen.por_estado.Pendiente }}</strong></td></tr>
+              <tr><td>Aprobada</td><td><strong>{{ resumen.por_estado.Aprobada }}</strong></td></tr>
+              <tr><td>Finalizada</td><td><strong>{{ resumen.por_estado.Finalizada }}</strong></td></tr>
+              <tr><td>Cancelada</td><td><strong>{{ resumen.por_estado.Cancelada }}</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-bottom:14px;">Estado del equipamiento FIS</h2>
+        <div class="table-wrap">
+          <table class="fis-table">
+            <thead>
+              <tr><th>Condición</th><th>Unidades totales</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Disponible</td><td><strong>{{ resumen.equipamiento_resumen.disponible }}</strong></td></tr>
+              <tr><td>En mantenimiento</td><td><strong>{{ resumen.equipamiento_resumen.mantenimiento }}</strong></td></tr>
+              <tr><td>Dañado</td><td><strong>{{ resumen.equipamiento_resumen.danado }}</strong></td></tr>
+              <tr><td><strong>Total registrado</strong></td><td><strong>{{ resumen.equipamiento_resumen.total }}</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 style="margin-bottom:14px;">Demanda y horas acumuladas por espacio</h2>
+      <div class="table-wrap">
+        <table class="fis-table">
+          <thead>
+            <tr>
+              <th>Espacio</th>
+              <th>Tipo</th>
+              <th>Piso</th>
+              <th>Solicitudes</th>
+              <th>Horas efectivas</th>
+              <th style="width:220px;">Ocupación relativa</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in resumen.ranking_espacios %}
+              <tr>
+                <td><strong>{{ row.codigo }}</strong> — {{ row.nombre }}</td>
+                <td>{{ row.tipo }}</td>
+                <td>Piso {{ row.piso }}</td>
+                <td>{{ row.total }}</td>
+                <td>{{ row.horas }} h</td>
+                <td>
+                  <div class="report-bar-bg"><div class="report-bar-fill" style="width:{{ row.barra_pct }}%;"></div></div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6" style="color:var(--text-muted);">No hay solicitudes registradas en el rango seleccionado.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}

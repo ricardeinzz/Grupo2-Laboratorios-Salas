@@ -1,0 +1,63 @@
+{% extends "reservas/base.html" %}
+{% load static %}
+
+{% block title %}Acceso Institucional (@epn.edu.ec) — Reservas FIS{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <div class="auth-shell">
+      <div class="auth-form-panel">
+        <span class="badge badge-lab" style="margin-bottom:10px;">Acceso institucional</span>
+        <h1 style="font-size:1.75rem;margin-bottom:8px;">Iniciar sesión</h1>
+        <p style="font-size:.92rem;color:var(--text-muted);margin-bottom:22px;">
+          Ingresa con tu correo institucional <strong>@epn.edu.ec</strong> para habilitar las funciones de tu perfil en el Edificio FIS.
+        </p>
+
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next_url }}" />
+          <div class="form-group">
+            <label for="id_correo">Correo institucional</label>
+            <input id="id_correo" type="email" name="correo" required placeholder="usuario@epn.edu.ec" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label for="id_password">Contraseña</label>
+            <input id="id_password" type="password" name="password" required placeholder="••••••••" class="form-control" />
+          </div>
+          <button type="submit" class="btn btn-gold btn-block">Ingresar al módulo</button>
+        </form>
+
+        <p style="font-size:.88rem;color:var(--text-muted);margin-top:20px;text-align:center;">
+          ¿Eres estudiante nuevo? <a href="{% url 'registro' %}">Crear cuenta estudiantil</a>
+        </p>
+      </div>
+
+      <aside class="auth-brand-panel">
+        <div>
+          <img src="{% static 'reservas/img/epn-logo-horizontal-white.png' %}" alt="Escuela Politécnica Nacional" class="auth-logo" style="height:52px;width:auto;margin-bottom:16px;" />
+          <span class="badge" style="background:rgba(245,189,69,0.2);color:#f5bd45;border:1px solid rgba(245,189,69,0.38);margin-bottom:12px;">Acceso rápido de demostración</span>
+          <h2>Prueba los tres perfiles del módulo</h2>
+          <p>
+            Selecciona cualquiera de las cuentas institucionales precargadas (clave estándar: <code>Fis2026*</code>) para recorrer el flujo completo entre Estudiante, Profesor y Personal Encargado.
+          </p>
+        </div>
+
+        <div class="demo-role-list">
+          {% for du in demo_usuarios %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ next_url }}" />
+              <input type="hidden" name="demo_correo" value="{{ du.correo }}" />
+              <button type="submit" class="demo-role-btn">
+                <strong>{{ du.etiqueta_rol }} — {{ du.nombre }}</strong>
+                <small>{{ du.correo }}</small>
+              </button>
+            </form>
+          {% endfor %}
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

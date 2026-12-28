@@ -1,0 +1,44 @@
+{% extends "reservas/base.html" %}
+{% load static %}
+
+{% block title %}Registro Estudiantil (@epn.edu.ec) — Reservas FIS{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <div class="auth-centered">
+      <div style="margin-bottom:18px;">
+        <img src="{% static 'reservas/img/epn-logo-horizontal.png' %}" alt="Escuela Politécnica Nacional" class="auth-logo logo-light-only" style="height:50px;width:auto;margin-bottom:0;" />
+        <img src="{% static 'reservas/img/epn-logo-horizontal-white.png' %}" alt="Escuela Politécnica Nacional" class="auth-logo logo-dark-only" style="height:50px;width:auto;margin-bottom:0;" />
+      </div>
+
+      <span class="badge badge-area" style="margin-bottom:10px;">Registro estudiantil</span>
+      <h1 style="font-size:1.75rem;margin-bottom:8px;">Crear cuenta institucional</h1>
+      <p style="font-size:.9rem;color:var(--text-muted);margin-bottom:22px;">
+        El registro público crea una cuenta activa con perfil de <strong>Estudiante</strong> para correos institucionales <strong>@epn.edu.ec</strong>.
+      </p>
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="r_nombre">Nombre completo</label>
+          <input id="r_nombre" type="text" name="nombre" required minlength="3" placeholder="Ej. María Fernanda López" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="r_correo">Correo institucional (@epn.edu.ec)</label>
+          <input id="r_correo" type="email" name="correo" required placeholder="maria.lopez@epn.edu.ec" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="r_pass">Contraseña (mínimo 6 caracteres)</label>
+          <input id="r_pass" type="password" name="password" required minlength="6" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-gold btn-block">Crear cuenta estudiantil</button>
+      </form>
+
+      <p style="font-size:.88rem;color:var(--text-muted);margin-top:20px;text-align:center;">
+        ¿Ya tienes una cuenta registrada? <a href="{% url 'acceso' %}">Iniciar sesión</a>
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

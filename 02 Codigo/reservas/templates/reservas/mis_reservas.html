@@ -1,0 +1,192 @@
+{% extends "reservas/base.html" %}
+
+{% block title %}Mis Reservas y Calendario Semanal — Reservas FIS{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <header class="page-head">
+      <div>
+        <span class="badge badge-lab" style="margin-bottom:8px;">{{ usuario_fis.etiqueta_rol }} · {{ usuario_fis.correo }}</span>
+        <h1>Mis reservas y agenda semanal</h1>
+        <p>Consulta tus turnos de lunes a viernes y el historial separado por laboratorios y áreas de estudio.</p>
+      </div>
+      <a href="{% url 'planificador' %}" class="btn btn-gold btn-sm">Nueva reserva</a>
+    </header>
+
+    <section class="card" style="margin-bottom:28px;">
+      <div class="section-header" style="margin-bottom:16px;">
+        <div>
+          <h2>Agenda semanal (semana del {{ lunes|date:"d/m/Y" }})</h2>
+          <p>Borde azul: laboratorios · Borde verde: áreas de estudio.</p>
+        </div>
+        <div class="inline-form">
+          <a href="?semana={{ semana_anterior }}&tipo={{ tipo_filtro|urlencode }}&estado={{ estado_filtro|urlencode }}" class="btn btn-outline btn-sm">← Semana anterior</a>
+          <a href="?semana={{ semana_siguiente }}&tipo={{ tipo_filtro|urlencode }}&estado={{ estado_filtro|urlencode }}" class="btn btn-outline btn-sm">Semana siguiente →</a>
+        </div>
+      </div>
+
+      <div class="week-grid">
+        {% for dia in dias_semana %}
+          <div class="week-col">
+            <div class="week-col-head">
+              <strong>{{ dia.nombre }}</strong>
+              <span>{{ dia.fecha|date:"d/m/Y" }}</span>
+            </div>
+            {% for r in dia.reservas %}
+              <div class="week-chip {% if r.espacio.tipo == 'AreaEstudio' %}area{% endif %} {% if r.estado == 'Cancelada' %}cancelada{% endif %}">
+                <strong>{{ r.hora_inicio|time:"H:i" }}–{{ r.hora_fin|time:"H:i" }}</strong>
+                <div>{{ r.espacio.codigo }} (Piso {{ r.espacio.piso }})</div>
+                <small style="color:var(--text-muted);">{{ r.etiqueta_estado }}</small>
+              </div>
+            {% empty %}
+              <small style="color:var(--text-muted);">Sin reservas</small>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <form method="get" class="filter-bar">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div class="inline-form">
+          <label for="f_estado" style="font-size:.88rem;font-weight:600;">Estado de la solicitud</label>
+          <select id="f_estado" name="estado" class="form-control" style="width:auto;min-width:210px;">
+            <option value="">Todos los estados</option>
+            {% for code, label in estados_choices %}
+              <option value="{{ code }}" {% if estado_filtro == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="inline-form">
+          <a href="{% url 'mis_reservas' %}" class="btn btn-outline btn-sm">Ver todo</a>
+          <button type="submit" class="btn btn-primary btn-sm">Filtrar historial</button>
+        </div>
+      </div>
+    </form>
+
+    <section class="card" style="margin-bottom:24px;">
+      <h2 style="margin-bottom:14px;">Reservas de laboratorios (Pisos 3 y 4)</h2>
+      <div class="table-wrap">
+        <table class="fis-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Laboratorio</th>
+              <th>Fecha y horario</th>
+              <th>Aval docente</th>
+              <th>Software</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in reservas_labs %}
+              <tr>
+                <td>#{{ r.id }}</td>
+                <td>
+                  <strong><a href="{% url 'espacio_detalle' r.espacio.codigo %}">{{ r.espacio.codigo }}</a></strong><br />
+                  <small style="color:var(--text-muted);">{{ r.motivo|truncatechars:54 }}</small>
+                </td>
+                <td>
+                  {{ r.fecha|date:"d/m/Y" }}<br />
+                  <small style="color:var(--text-muted);">{{ r.hora_inicio|time:"H:i" }}–{{ r.hora_fin|time:"H:i" }} ({{ r.asistentes }} pers.)</small>
+                </td>
+                <td>
+                  {% if r.profesor_aval %}
+                    {{ r.profesor_aval.nombre }}<br />
+                    <span class="badge {% if r.aval_confirmado %}badge-area{% else %}badge-warn{% endif %}">
+                      {% if r.aval_confirmado %}Aval confirmado{% else %}En espera de aval{% endif %}
+                    </span>
+                  {% else %}
+                    <small style="color:var(--text-muted);">No requerido</small>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if r.requiere_software %}
+                    {{ r.software_requerido }}
+                  {% else %}
+                    <small style="color:var(--text-muted);">Estándar</small>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge {% if r.estado == 'Aprobada' %}badge-area{% elif r.estado == 'Cancelada' %}badge-danger{% elif r.estado == 'Finalizada' %}badge-muted{% else %}badge-warn{% endif %}">
+                    {{ r.etiqueta_estado }}
+                  </span>
+                  {% if r.observacion_encargado %}<br /><small style="color:var(--text-muted);">{{ r.observacion_encargado }}</small>{% endif %}
+                  {% if r.observacion_profesor %}<br /><small style="color:var(--text-muted);">Docente: {{ r.observacion_profesor }}</small>{% endif %}
+                </td>
+                <td>
+                  {% if r.estado in 'PendienteAvalProfesor,Pendiente,Aprobada' %}
+                    <form method="post" action="{% url 'cancelar_reserva' r.id %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger btn-sm">Cancelar</button>
+                    </form>
+                  {% else %}
+                    <small style="color:var(--text-muted);">Cerrada</small>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="7" style="color:var(--text-muted);">Aún no tienes reservas de laboratorios registradas.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-bottom:14px;">Reservas de áreas de estudio (Piso 5)</h2>
+      <div class="table-wrap">
+        <table class="fis-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Aula de estudio</th>
+              <th>Fecha y horario</th>
+              <th>Asistentes</th>
+              <th>Estado y observaciones</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in reservas_areas %}
+              <tr>
+                <td>#{{ r.id }}</td>
+                <td>
+                  <strong><a href="{% url 'espacio_detalle' r.espacio.codigo %}">{{ r.espacio.codigo }}</a></strong><br />
+                  <small style="color:var(--text-muted);">{{ r.motivo|truncatechars:64 }}</small>
+                </td>
+                <td>{{ r.fecha|date:"d/m/Y" }} · {{ r.hora_inicio|time:"H:i" }}–{{ r.hora_fin|time:"H:i" }}</td>
+                <td>{{ r.asistentes }}</td>
+                <td>
+                  <span class="badge {% if r.estado == 'Aprobada' %}badge-area{% elif r.estado == 'Cancelada' %}badge-danger{% elif r.estado == 'Finalizada' %}badge-muted{% else %}badge-warn{% endif %}">
+                    {{ r.etiqueta_estado }}
+                  </span>
+                  {% if r.observacion_encargado %}<br /><small style="color:var(--text-muted);">{{ r.observacion_encargado }}</small>{% endif %}
+                </td>
+                <td>
+                  {% if r.estado in 'Pendiente,Aprobada' %}
+                    <form method="post" action="{% url 'cancelar_reserva' r.id %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger btn-sm">Cancelar</button>
+                    </form>
+                  {% else %}
+                    <small style="color:var(--text-muted);">Cerrada</small>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6" style="color:var(--text-muted);">Aún no tienes reservas de áreas de estudio registradas.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}

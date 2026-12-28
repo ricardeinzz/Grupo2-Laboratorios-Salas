@@ -1,0 +1,224 @@
+{% extends "reservas/base.html" %}
+
+{% block title %}{{ espacio.codigo }} · {{ espacio.nombre }} — Reservas FIS{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <a href="{% url 'edificio' %}?piso={{ espacio.piso }}&fecha={{ fecha_str }}" class="back-link">
+      ← Volver al plano del Piso {{ espacio.piso }}
+    </a>
+
+    <div class="split-layout">
+      <div style="display:flex;flex-direction:column;gap:24px;">
+        <article class="card">
+          <div class="equip-pills" style="margin-bottom:12px;">
+            <span class="badge {% if espacio.tipo == 'Laboratorio' %}badge-lab{% else %}badge-area{% endif %}">
+              {{ espacio.etiqueta_tipo }}
+            </span>
+            <span class="badge badge-muted">Piso {{ espacio.piso }} · Ala {{ espacio.ala }}</span>
+            {% if not espacio.alquilable %}
+              <span class="badge badge-danger">Uso exclusivo universitario · No alquilable</span>
+            {% elif espacio.estado == 'Activo' %}
+              <span class="badge badge-area">Operativo para reservas</span>
+            {% else %}
+              <span class="badge badge-warn">{{ espacio.estado }}</span>
+            {% endif %}
+          </div>
+
+          <h1>{{ espacio.codigo }} — {{ espacio.nombre }}</h1>
+          <p style="color:var(--text-muted);margin-top:8px;max-width:65ch;">{{ espacio.descripcion }}</p>
+
+          <div class="meta-strip">
+            <div class="meta-cell">
+              <small>Ubicación</small>
+              <strong>{{ espacio.ubicacion }}</strong>
+            </div>
+            <div class="meta-cell">
+              <small>Aforo máximo</small>
+              <strong>{{ espacio.aforo_maximo }} personas (1 por puesto)</strong>
+            </div>
+            <div class="meta-cell">
+              <small>Horario de atención</small>
+              <strong>Lun–Vie {{ espacio.horario_apertura|time:"H:i" }}–{{ espacio.horario_cierre|time:"H:i" }}</strong>
+            </div>
+          </div>
+        </article>
+
+        <section class="card">
+          <div class="section-header" style="margin-bottom:12px;">
+            <div>
+              <h2>Disponibilidad horaria del día</h2>
+              <p>Selecciona una fecha o haz clic en un bloque verde para precargar la hora en el formulario.</p>
+            </div>
+            <input id="liveDateInput" data-codigo="{{ espacio.codigo }}" type="date" value="{{ fecha_str }}" class="form-control" style="width:auto;" aria-label="Fecha para consultar disponibilidad" />
+          </div>
+
+          <div class="day-bar-wrap">
+            <div id="liveDayBarTrack" class="day-bar-track">
+              {% for seg in disp.bloques_visuales %}
+                <div class="day-seg {{ seg.estado }}" title="{{ seg.detalle }}" {% if seg.estado == 'libre' %}data-slot-start="{{ seg.inicio }}"{% endif %}></div>
+              {% endfor %}
+            </div>
+            <div class="day-bar-axis"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>17:00</span></div>
+          </div>
+
+          <p id="liveFreeSummary" style="font-size:.88rem;color:var(--text-muted);margin-top:12px;">
+            {% if not disp.operativo %}
+              Sin disponibilidad para alquiler en esta fecha.
+            {% elif disp.franjas_libres %}
+              Franjas libres:
+              {% for f in disp.franjas_libres %}{{ f.inicio }}–{{ f.fin }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            {% else %}
+              No quedan franjas libres para esta fecha.
+            {% endif %}
+          </p>
+
+          <div class="day-legend">
+            <span><i class="legend-dot" style="background:var(--status-free);"></i>Libre</span>
+            <span><i class="legend-dot" style="background:repeating-linear-gradient(-45deg,#17243d,#17243d 4px,#7da2d6 4px,#7da2d6 8px);"></i>Reservado</span>
+            <span><i class="legend-dot" style="background:repeating-linear-gradient(-45deg,#e3241c,#e3241c 4px,#f5bd45 4px,#f5bd45 8px);"></i>Bloqueo horario</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 style="margin-bottom:14px;">Equipamiento registrado</h2>
+          <div class="table-wrap">
+            <table class="fis-table">
+              <thead>
+                <tr>
+                  <th>Recurso</th>
+                  <th>Cantidad</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for eq in espacio.equipamientos.all %}
+                  <tr>
+                    <td>{{ eq.nombre }}</td>
+                    <td>{{ eq.cantidad }}</td>
+                    <td>
+                      <span class="badge {% if eq.estado == 'Disponible' %}badge-area{% elif eq.estado == 'Mantenimiento' %}badge-warn{% else %}badge-danger{% endif %}">
+                        {{ eq.estado }}
+                      </span>
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="3" style="color:var(--text-muted);">No hay equipamiento registrado para este espacio.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="card sticky-booking-panel">
+        {% if not espacio.alquilable %}
+          <span class="badge badge-danger" style="margin-bottom:10px;">No alquilable</span>
+          <h2>Espacio de uso universitario exclusivo</h2>
+          <p style="font-size:.9rem;color:var(--text-muted);margin:10px 0 18px;">
+            En el Piso 4 únicamente <strong>LAB-401</strong> y <strong>LAB-402</strong> están habilitados para alquiler.
+            Los demás laboratorios están destinados a docencia regular e investigación interna.
+          </p>
+          <a href="{% url 'edificio' %}?piso=4" class="btn btn-primary btn-sm btn-block">Ver laboratorios disponibles del Piso 4</a>
+
+        {% elif espacio.estado != 'Activo' %}
+          <span class="badge badge-warn" style="margin-bottom:10px;">{{ espacio.estado }}</span>
+          <h2>Espacio temporalmente inhabilitado</h2>
+          <p style="font-size:.9rem;color:var(--text-muted);margin:10px 0 18px;">
+            Este espacio se encuentra en estado {{ espacio.estado }} y no recibe solicitudes actualmente.
+          </p>
+          <a href="{% url 'planificador' %}" class="btn btn-outline btn-sm btn-block">Buscar un espacio alternativo</a>
+
+        {% elif not usuario_fis %}
+          <span class="badge badge-lab" style="margin-bottom:10px;">Acceso institucional</span>
+          <h2>Inicia sesión para reservar</h2>
+          <p style="font-size:.9rem;color:var(--text-muted);margin:10px 0 18px;">
+            Ingresa con tu correo <strong>@epn.edu.ec</strong> para verificar tu perfil (Estudiante, Profesor o Personal Encargado) y registrar tu solicitud.
+          </p>
+          <a href="{% url 'acceso' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-gold btn-block">Ingresar con correo @epn.edu.ec</a>
+
+        {% else %}
+          <span class="badge {% if espacio.tipo == 'Laboratorio' %}badge-lab{% else %}badge-area{% endif %}" style="margin-bottom:10px;">
+            {% if espacio.tipo == 'AreaEstudio' %}
+              Área de estudio · Solicitud directa
+            {% elif usuario_fis.rol == 'Estudiante' %}
+              Laboratorio · Requiere aval docente
+            {% else %}
+              Laboratorio · Solicitud docente directa
+            {% endif %}
+          </span>
+          <h2>Solicitar reserva</h2>
+          <p style="font-size:.84rem;color:var(--text-muted);margin:4px 0 16px;">
+            Solicitante: <strong>{{ usuario_fis.nombre }}</strong> ({{ usuario_fis.correo }})
+          </p>
+
+          <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+              <label for="id_fecha_reserva">Fecha (Lun–Vie, mínimo 2 días de antelación)</label>
+              <input id="id_fecha_reserva" type="date" name="fecha" value="{{ fecha_str }}"
+                     min="{{ fecha_minima_regular }}"
+                     data-min-regular="{{ fecha_minima_regular }}"
+                     data-min-software="{{ fecha_minima_software }}"
+                     required class="form-control" />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="id_hora_inicio">Hora de inicio</label>
+                <input id="id_hora_inicio" type="time" name="hora_inicio" value="{{ hora_inicio_pre }}" min="08:00" max="16:30" required class="form-control" />
+              </div>
+              <div class="form-group">
+                <label for="id_hora_fin">Hora de fin (máx. 2 h)</label>
+                <input id="id_hora_fin" type="time" name="hora_fin" value="{{ hora_fin_pre }}" min="08:30" max="17:00" required class="form-control" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="id_asistentes">Cantidad de asistentes (1 a {{ espacio.aforo_maximo }})</label>
+              <input id="id_asistentes" type="number" name="asistentes" min="1" max="{{ espacio.aforo_maximo }}" value="{{ asistentes_pre }}" required class="form-control" />
+            </div>
+
+            {% if necesita_aval %}
+              <div class="form-group">
+                <label for="id_profesor_aval">Profesor que otorga el aval (obligatorio)</label>
+                <select id="id_profesor_aval" name="profesor_aval" required class="form-control">
+                  <option value="">Selecciona un profesor responsable</option>
+                  {% for prof in profesores %}
+                    <option value="{{ prof.id }}">{{ prof.nombre }} ({{ prof.correo }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% endif %}
+
+            {% if espacio.tipo == 'Laboratorio' %}
+              <div class="software-box form-group">
+                <label class="inline-form" style="margin-bottom:0;cursor:pointer;">
+                  <input id="id_requiere_software" type="checkbox" name="requiere_software" />
+                  <span>Solicitar instalación de software especializado (requiere 7 días de antelación)</span>
+                </label>
+                <div id="softwareDetailWrap" style="display:none;margin-top:12px;">
+                  <label for="id_software_requerido">Detalle del software requerido</label>
+                  <input id="id_software_requerido" type="text" name="software_requerido" placeholder="Ej. MATLAB R2025, Docker Desktop, Packet Tracer..." class="form-control" />
+                </div>
+              </div>
+            {% endif %}
+
+            <div class="form-group">
+              <label for="id_motivo">Motivo académico</label>
+              <textarea id="id_motivo" name="motivo" rows="3" required minlength="5" placeholder="Describe la práctica, tutoría o sesión de estudio..." class="form-control"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-gold btn-block">
+              {% if necesita_aval %}Enviar solicitud para aval docente{% else %}Registrar solicitud de reserva{% endif %}
+            </button>
+          </form>
+        {% endif %}
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,255 @@
+{% extends "reservas/base.html" %}
+{% load static %}
+
+{% block title %}Inicio — Reservas FIS · Escuela Politécnica Nacional{% endblock %}
+{% block body_class %}page-inicio{% endblock %}
+
+{% block content %}
+
+<section class="hero-stage" aria-label="Destacados del Edificio FIS">
+  <div class="hero-slides">
+
+    <article class="hero-slide hero-slide--atmospheric is-active" style="background-image: url('{% static 'reservas/img/hero-edificio-fis.jpg' %}'); background-position: 64% center;">
+      <div class="hero-slide-inner">
+        <div class="hero-copy-editorial">
+          <span class="hero-tag">Facultad de Ingeniería de Sistemas · EPN</span>
+          <h1>Reserva laboratorios y áreas de estudio del Edificio FIS</h1>
+          <p>
+            Consulta disponibilidad horaria en vivo para los pisos 3, 4 y 5, solicita aulas de estudio al instante o gestiona laboratorios de cómputo con aval docente.
+          </p>
+          <div class="hero-actions">
+            <a href="{% url 'planificador' %}?fecha={{ fecha_defecto }}" class="btn btn-gold btn-reflect">Planificar reserva</a>
+            <a href="{% url 'edificio' %}" class="hero-quiet-link">Ver planos del edificio</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="hero-slide hero-slide--glass" style="background-image: url('{% static 'reservas/img/hero-campus-epn.jpg' %}'); background-position: center 42%;">
+      <div class="hero-slide-inner">
+        <div class="hero-glass-panel">
+          <h2>Planos interactivos piso por piso</h2>
+          <p>
+            Recorre los 10 laboratorios del Piso 3 junto a la oficina de encargados, los 2 laboratorios alquilables del Piso 4 y las 10 aulas del Piso 5.
+          </p>
+          <div class="hero-actions">
+            <a href="{% url 'edificio' %}" class="btn btn-gold btn-reflect">Explorar Edificio FIS</a>
+            <a href="{% url 'catalogo' %}" class="hero-quiet-link">Ver catálogo completo</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="hero-slide hero-slide--glass" style="background-image: url('{% static 'reservas/img/hero-fis-fachada.jpg' %}'); background-position: center 45%;">
+      <div class="hero-slide-inner">
+        <div class="hero-glass-panel">
+          <h2>Gestión ágil con correo @epn.edu.ec</h2>
+          <p>
+            Validación automática de aforo, horarios sin solapamiento, solicitudes de software con 7 días de antelación y seguimiento desde tu calendario semanal.
+          </p>
+          <div class="hero-actions">
+            {% if usuario_fis %}
+              <a href="{% url 'mis_reservas' %}" class="btn btn-gold btn-reflect">Abrir mis reservas</a>
+            {% else %}
+              <a href="{% url 'acceso' %}" class="btn btn-gold btn-reflect">Acceso institucional</a>
+            {% endif %}
+            <a href="{% url 'planificador' %}?fecha={{ fecha_defecto }}" class="hero-quiet-link">Consultar horarios libres</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+  </div>
+
+  <div class="hero-carousel-pill" role="tablist" aria-label="Control de diapositivas">
+    <button type="button" id="heroCarouselToggle" class="carousel-play-btn" aria-label="Pausar carrusel">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+    </button>
+    <div class="carousel-dots">
+      <button type="button" class="carousel-dot is-active" role="tab" aria-selected="true" aria-label="Diapositiva 1: Reservas FIS"></button>
+      <button type="button" class="carousel-dot" role="tab" aria-selected="false" aria-label="Diapositiva 2: Planos del Edificio FIS"></button>
+      <button type="button" class="carousel-dot" role="tab" aria-selected="false" aria-label="Diapositiva 3: Acceso institucional"></button>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="pisosHeading">
+  <div class="band-heading-bar">
+    <h2 id="pisosHeading">Pisos alquilables · Edificio FIS</h2>
+  </div>
+
+  <div class="floors-mosaic">
+    <a href="{% url 'edificio' %}?piso=3&fecha={{ fecha_defecto }}" class="floor-panel">
+      <div class="floor-panel-bg" style="background-image: url('{% static 'reservas/img/piso3-laboratorios.jpg' %}');"></div>
+      <span class="floor-panel-plus" aria-hidden="true">+</span>
+      <div class="floor-panel-content">
+        <span class="floor-panel-code">Piso 3</span>
+        <span class="floor-panel-title">10 Laboratorios de Cómputo + Zona Encargados</span>
+        <p class="floor-panel-desc">
+          Cinco laboratorios por ala equipados para prácticas de software, redes y sistemas, junto a la ventanilla del Personal Encargado de permisos.
+        </p>
+      </div>
+    </a>
+
+    <a href="{% url 'edificio' %}?piso=4&fecha={{ fecha_defecto }}" class="floor-panel">
+      <div class="floor-panel-bg" style="background-image: url('{% static 'reservas/img/piso4-investigacion.jpg' %}');"></div>
+      <span class="floor-panel-plus" aria-hidden="true">+</span>
+      <div class="floor-panel-content">
+        <span class="floor-panel-code">Piso 4</span>
+        <span class="floor-panel-title">2 Laboratorios Alquilables · 8 Uso Universitario</span>
+        <p class="floor-panel-desc">
+          Acceso habilitado en LAB-401 y LAB-402 para prácticas académicas, manteniendo ocho laboratorios especializados para docencia e investigación.
+        </p>
+      </div>
+    </a>
+
+    <a href="{% url 'edificio' %}?piso=5&fecha={{ fecha_defecto }}" class="floor-panel">
+      <div class="floor-panel-bg" style="background-image: url('{% static 'reservas/img/piso5-aulas-estudio.jpg' %}');"></div>
+      <span class="floor-panel-plus" aria-hidden="true">+</span>
+      <div class="floor-panel-content">
+        <span class="floor-panel-code">Piso 5</span>
+        <span class="floor-panel-title">10 Aulas y Áreas de Estudio</span>
+        <p class="floor-panel-desc">
+          Espacios luminosos para estudio grupal, tutorías y exposiciones estudiantiles con solicitud directa y sin requisito de aval docente.
+        </p>
+      </div>
+    </a>
+  </div>
+</section>
+
+<section class="cifras-section" aria-labelledby="cifrasHeading">
+  <div class="container">
+    <div class="section-intro-center">
+      <h2 id="cifrasHeading">Edificio FIS en cifras</h2>
+      <p>Capacidad instalada y operación académica de los tres niveles gestionados en el módulo.</p>
+    </div>
+
+    <div class="cifras-grid">
+      <div class="cifra-tile cifra-tile--navy" style="background-image: url('{% static 'reservas/img/epn-lab-practica.jpg' %}');">
+        <div class="cifra-num">{{ stats.labs_alquilables }}</div>
+        <p class="cifra-text">Laboratorios alquilables en los pisos 3 y 4 con equipamiento operativo verificado.</p>
+      </div>
+
+      <div class="cifra-tile cifra-tile--blue" style="background-image: url('{% static 'reservas/img/epn-auditorio-cifras.jpg' %}');">
+        <div class="cifra-num">{{ stats.aulas_alquilables }}</div>
+        <p class="cifra-text">Aulas y áreas de estudio habilitadas en el Piso 5 para trabajo colaborativo.</p>
+      </div>
+
+      <div class="cifra-tile cifra-tile--slate" style="background-image: url('{% static 'reservas/img/hero-fis-fachada.jpg' %}');">
+        <div class="cifra-num">{{ stats.labs_no_alquilables }}</div>
+        <p class="cifra-text">Laboratorios de uso universitario exclusivo en el Piso 4 protegidos para docencia regular.</p>
+      </div>
+
+      <div class="cifra-tile cifra-tile--midnight" style="background-image: url('{% static 'reservas/img/epn-campus-boulevard.jpg' %}');">
+        <div class="cifra-num">08:00 – 17:00</div>
+        <p class="cifra-text">Jornada continua de lunes a viernes · {{ stats.reservas_activas }} reservas activas en agenda.</p>
+      </div>
+    </div>
+
+    <div class="cifras-cta-wrap">
+      <a href="{% url 'planificador' %}?fecha={{ fecha_defecto }}" class="btn btn-navy btn-reflect">Abrir planificador horario</a>
+    </div>
+  </div>
+</section>
+
+<section class="avisos-section" aria-labelledby="disponibilidadHeading">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="disponibilidadHeading">Disponibilidad inmediata · {{ fecha_defecto_legible|default:fecha_defecto }}</h2>
+        <p>Consulta la franja horaria de los espacios destacados y accede directamente a su ficha para reservar.</p>
+      </div>
+      <a href="{% url 'catalogo' %}" class="btn btn-outline btn-sm">Ver todos los espacios</a>
+    </div>
+
+    <div class="avisos-grid">
+      {% for item in tablero_libre %}
+        <a href="{% url 'espacio_detalle' item.espacio.codigo %}?fecha={{ fecha_defecto }}" class="aviso-card">
+          <div class="aviso-body">
+            <div>
+              <div class="aviso-meta">
+                <span class="aviso-pill {% if item.espacio.tipo == 'AreaEstudio' %}aviso-pill--area{% endif %}">
+                  {{ item.espacio.etiqueta_tipo }} · Piso {{ item.espacio.piso }}
+                </span>
+                <span>Aforo {{ item.espacio.aforo_maximo }}</span>
+              </div>
+              <h3 class="aviso-title" style="margin-top:10px;">{{ item.espacio.codigo }} · {{ item.espacio.nombre }}</h3>
+              <p class="aviso-sub">{{ item.espacio.ubicacion }}</p>
+            </div>
+
+            <div>
+              <div class="day-bar-wrap" style="margin:6px 0 4px;">
+                <div class="day-bar-track on-dark">
+                  {% for seg in item.bloques_visuales %}
+                    <div class="day-seg {{ seg.estado }}" title="{{ seg.detalle }}"></div>
+                  {% endfor %}
+                </div>
+                <div class="day-bar-axis on-dark"><span>08:00</span><span>12:00</span><span>17:00</span></div>
+              </div>
+              <div class="aviso-foot">
+                <span>{{ item.porcentaje_libre }}% del día disponible</span>
+                <span>Reservar</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="aviso-chevron-strip" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+
+    <div class="day-legend">
+      <span><i class="legend-dot" style="background:var(--status-free);"></i>Franja libre</span>
+      <span><i class="legend-dot" style="background:repeating-linear-gradient(-45deg,#17243d,#17243d 4px,#7da2d6 4px,#7da2d6 8px);"></i>Reservado o pendiente</span>
+      <span><i class="legend-dot" style="background:repeating-linear-gradient(-45deg,#e3241c,#e3241c 4px,#f5bd45 4px,#f5bd45 8px);"></i>Bloqueo horario</span>
+    </div>
+  </div>
+</section>
+
+<section class="roles-section" aria-labelledby="perfilesHeading">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="perfilesHeading">Cómo funciona según tu perfil</h2>
+        <p>Reglas claras para solicitar áreas de estudio del Piso 5 y laboratorios de los pisos 3 y 4.</p>
+      </div>
+      <a href="{% url 'acceso' %}" class="btn btn-outline btn-sm">Acceso @epn.edu.ec</a>
+    </div>
+
+    <div class="roles-strip">
+      <div class="role-column role-column--est">
+        <div>
+          <h3>Estudiante</h3>
+          <p>
+            Solicita aulas de estudio del Piso 5 directamente sin aval. Para laboratorios de los pisos 3 y 4 selecciona un profesor aval y, si requieres software especializado, registra la solicitud con 7 días de antelación.
+          </p>
+        </div>
+        <a href="{% url 'planificador' %}?tipo=AreaEstudio" class="role-column-link">Buscar áreas de estudio</a>
+      </div>
+
+      <div class="role-column">
+        <div>
+          <h3>Profesor</h3>
+          <p>
+            Reserva laboratorios o aulas de forma directa para prácticas o tutorías y revisa tu bandeja de avales docentes para respaldar o rechazar solicitudes estudiantiles de laboratorio.
+          </p>
+        </div>
+        <a href="{% url 'bandeja_avales' %}" class="role-column-link">Ir a bandeja de avales</a>
+      </div>
+
+      <div class="role-column role-column--enc">
+        <div>
+          <h3>Personal Encargado · Piso 3</h3>
+          <p>
+            Autoriza solicitudes de áreas de estudio y laboratorios avalados, registra finalizaciones o bloqueos horarios, actualiza el inventario de equipamiento y descarga reportes de uso en CSV.
+          </p>
+        </div>
+        <a href="{% url 'panel_gestion' %}" class="role-column-link">Abrir panel de gestión</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

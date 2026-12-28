@@ -1,0 +1,160 @@
+{% extends "reservas/base.html" %}
+{% load static %}
+
+{% block title %}Edificio FIS y Planos Interactivos — Reservas FIS{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <header class="page-head">
+      <div>
+        <h1>Edificio FIS y planos interactivos</h1>
+        <p>Selecciona un piso habilitado (Pisos 3, 4 o 5) y la fecha para consultar la disponibilidad de cada recinto en el plano.</p>
+      </div>
+      <form method="get" class="inline-form">
+        <input type="hidden" name="piso" value="{{ piso_activo }}" />
+        <label for="ed_fecha" style="font-size:.86rem;font-weight:600;">Fecha:</label>
+        <input id="ed_fecha" type="date" name="fecha" value="{{ fecha_str }}" class="form-control" style="width:auto;" />
+        <button type="submit" class="btn btn-primary btn-sm">Actualizar plano</button>
+      </form>
+    </header>
+
+    <div class="split-layout">
+      <div>
+        <nav class="floor-tabs" aria-label="Pisos habilitados del Edificio FIS">
+          <a href="?piso=3&fecha={{ fecha_str }}" class="floor-tab {% if piso_activo == 3 %}active{% endif %}">Piso 3 · 10 Laboratorios y Encargados</a>
+          <a href="?piso=4&fecha={{ fecha_str }}" class="floor-tab {% if piso_activo == 4 %}active{% endif %}">Piso 4 · 2 Alquilables / 8 Uso univ.</a>
+          <a href="?piso=5&fecha={{ fecha_str }}" class="floor-tab {% if piso_activo == 5 %}active{% endif %}">Piso 5 · 10 Aulas de estudio</a>
+        </nav>
+
+        <section class="svg-plan-card">
+          <div class="section-header" style="margin-bottom:14px;">
+            <div>
+              <h2>{{ info_piso.nivel }} — {{ info_piso.titulo }}</h2>
+              <p>{{ info_piso.detalle }}</p>
+            </div>
+            <span class="badge badge-warn">{{ info_piso.badge }}</span>
+          </div>
+
+          <div class="table-wrap">
+            <svg viewBox="0 0 1000 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plano interactivo del {{ info_piso.nivel }} del Edificio FIS">
+            <defs>
+              <pattern id="hatchNoAlq" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="10" class="svg-hatch-line" stroke-width="2" />
+              </pattern>
+            </defs>
+
+            <rect x="16" y="14" width="968" height="352" rx="14" class="svg-canvas" stroke-width="1.5" />
+            <text x="40" y="34" class="svg-wing-label" font-size="11.5" font-weight="700">Ala izquierda (5 recintos)</text>
+            <text x="40" y="356" class="svg-wing-label" font-size="11.5" font-weight="700">Ala derecha (5 recintos)</text>
+
+            <rect x="36" y="158" width="928" height="60" rx="8" class="svg-corridor" stroke-width="1.5" stroke-dasharray="6,4" />
+            <text x="210" y="192" class="svg-corridor-text" font-size="12" font-weight="700" text-anchor="middle">Pasillo central · Acceso y gradas</text>
+
+            {% if piso_activo == 3 %}
+              <rect x="430" y="164" width="320" height="48" rx="8" class="svg-encargados" stroke-width="2" />
+              <text x="590" y="185" class="svg-encargados-title" font-size="12" font-weight="700" text-anchor="middle">Zona Personal Encargado</text>
+              <text x="590" y="202" class="svg-encargados-sub" font-size="10.5" text-anchor="middle">Ventanilla de permisos de alquiler · Piso 3</text>
+            {% else %}
+              <text x="610" y="192" class="svg-corridor-text" font-size="11.5" text-anchor="middle">Circulación interna · {{ info_piso.nivel }}</text>
+            {% endif %}
+
+            <rect x="850" y="164" width="106" height="48" rx="6" class="svg-tower" stroke-width="1.5" />
+            <text x="903" y="192" fill="#ffffff" font-size="11" font-weight="800" text-anchor="middle">TORRE FIS</text>
+
+            {% for item in ala_izquierda %}
+              <a href="{% url 'espacio_detalle' item.espacio.codigo %}?fecha={{ fecha_str }}" class="room-node room-{{ item.clase_plano }}">
+                <rect class="room-box svg-room-box room-{{ item.clase_plano }}" x="{{ item.x_svg }}" y="44" width="172" height="104" rx="10" stroke-width="2" />
+                {% if item.clase_plano == 'no-alquilable' %}
+                  <rect x="{{ item.x_svg }}" y="44" width="172" height="104" rx="10" fill="url(#hatchNoAlq)" pointer-events="none" />
+                {% endif %}
+                <text x="{{ item.x_svg|add:'14' }}" y="70" class="svg-room-code" font-size="14" font-weight="800">{{ item.espacio.codigo }}</text>
+                <text x="{{ item.x_svg|add:'14' }}" y="90" class="svg-room-name" font-size="10.5">{{ item.espacio.nombre|truncatechars:22 }}</text>
+                <text x="{{ item.x_svg|add:'14' }}" y="110" class="svg-room-meta" font-size="10">Aforo: {{ item.espacio.aforo_maximo }} personas</text>
+                <text x="{{ item.x_svg|add:'14' }}" y="134" class="svg-room-status" font-size="11" font-weight="700">{{ item.etiqueta_estado }}</text>
+              </a>
+            {% endfor %}
+
+            {% for item in ala_derecha %}
+              <a href="{% url 'espacio_detalle' item.espacio.codigo %}?fecha={{ fecha_str }}" class="room-node room-{{ item.clase_plano }}">
+                <rect class="room-box svg-room-box room-{{ item.clase_plano }}" x="{{ item.x_svg }}" y="230" width="172" height="104" rx="10" stroke-width="2" />
+                {% if item.clase_plano == 'no-alquilable' %}
+                  <rect x="{{ item.x_svg }}" y="230" width="172" height="104" rx="10" fill="url(#hatchNoAlq)" pointer-events="none" />
+                {% endif %}
+                <text x="{{ item.x_svg|add:'14' }}" y="256" class="svg-room-code" font-size="14" font-weight="800">{{ item.espacio.codigo }}</text>
+                <text x="{{ item.x_svg|add:'14' }}" y="276" class="svg-room-name" font-size="10.5">{{ item.espacio.nombre|truncatechars:22 }}</text>
+                <text x="{{ item.x_svg|add:'14' }}" y="296" class="svg-room-meta" font-size="10">Aforo: {{ item.espacio.aforo_maximo }} personas</text>
+                <text x="{{ item.x_svg|add:'14' }}" y="320" class="svg-room-status" font-size="11" font-weight="700">{{ item.etiqueta_estado }}</text>
+              </a>
+            {% endfor %}
+            </svg>
+          </div>
+
+          <div class="day-legend" style="margin-top:14px;">
+            <span><i class="legend-dot" style="background:var(--svg-libre-fill);border:1.5px solid var(--svg-libre-stroke);"></i>100% libre</span>
+            <span><i class="legend-dot" style="background:var(--svg-parcial-fill);border:1.5px solid var(--svg-parcial-stroke);"></i>Parcialmente ocupado</span>
+            <span><i class="legend-dot" style="background:var(--svg-ocupado-fill);border:1.5px solid var(--svg-ocupado-stroke);"></i>Sin cupo en el día</span>
+            <span><i class="legend-dot" style="background:var(--svg-noalq-fill);border:1.5px solid var(--svg-noalq-stroke);"></i>Uso universitario (no alquilable)</span>
+          </div>
+        </section>
+      </div>
+
+      <aside class="card">
+        <img src="{% static 'reservas/img/hero-edificio-fis.jpg' %}" alt="Fachada del Edificio de la Facultad de Ingeniería de Sistemas — EPN" class="building-photo-preview" />
+        <h2 style="font-size:1.15rem;margin-bottom:12px;">Corte vertical del Edificio FIS</h2>
+
+        <svg viewBox="0 0 380 344" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;margin-bottom:12px;" role="img" aria-label="Corte vertical de pisos del Edificio FIS">
+          <rect x="318" y="14" width="48" height="278" rx="6" class="svg-tower" stroke-width="1.5" />
+          <text x="342" y="155" fill="#ffffff" font-size="13" font-weight="800" text-anchor="middle" transform="rotate(90 342 155)" letter-spacing="4">SISTEMAS</text>
+
+          <a href="?piso=5&fecha={{ fecha_str }}" class="room-node {% if piso_activo == 5 %}is-active-group{% endif %}">
+            <rect class="room-box cutaway-floor is-area {% if piso_activo == 5 %}is-active{% endif %}" x="72" y="14" width="240" height="40" rx="6" stroke-width="1.8" />
+            <text x="84" y="32" class="cutaway-title" font-size="11.5" font-weight="700">Piso 5 · 10 Aulas de estudio</text>
+            <text x="84" y="46" class="cutaway-sub" font-size="9.5">10 alquilables (5 por lado)</text>
+          </a>
+
+          <a href="?piso=4&fecha={{ fecha_str }}" class="room-node {% if piso_activo == 4 %}is-active-group{% endif %}">
+            <rect class="room-box cutaway-floor is-mixto {% if piso_activo == 4 %}is-active{% endif %}" x="72" y="60" width="240" height="40" rx="6" stroke-width="1.8" />
+            <text x="84" y="78" class="cutaway-title" font-size="11.5" font-weight="700">Piso 4 · Laboratorios mixtos</text>
+            <text x="84" y="92" class="cutaway-sub" font-size="9.5">2 alquilables · 8 uso universitario</text>
+          </a>
+
+          <a href="?piso=3&fecha={{ fecha_str }}" class="room-node {% if piso_activo == 3 %}is-active-group{% endif %}">
+            <rect class="room-box cutaway-floor is-lab {% if piso_activo == 3 %}is-active{% endif %}" x="56" y="106" width="256" height="42" rx="6" stroke-width="1.8" />
+            <text x="68" y="124" class="cutaway-title" font-size="11.5" font-weight="700">Piso 3 · 10 Laboratorios</text>
+            <text x="68" y="138" class="cutaway-sub" font-size="9.5">10 alquilables + Zona Encargados</text>
+          </a>
+
+          <g>
+            <rect class="cutaway-floor is-ref" x="44" y="154" width="268" height="38" rx="6" stroke-width="1.2" />
+            <text x="56" y="171" class="cutaway-title" font-size="11" font-weight="600">Piso 2 · Oficinas Adm. y Profesores</text>
+            <text x="56" y="185" class="cutaway-sub" font-size="9">Referencia institucional</text>
+          </g>
+
+          <g>
+            <rect class="cutaway-floor is-ref" x="20" y="198" width="292" height="40" rx="6" stroke-width="1.2" />
+            <text x="32" y="216" class="cutaway-title" font-size="11" font-weight="600">Piso 1 · Bienestar Politécnico</text>
+            <text x="32" y="230" class="cutaway-sub" font-size="9">Nutrición, Psicología, Odontología, Medicina</text>
+          </g>
+
+          <g>
+            <rect class="cutaway-floor is-ref" x="14" y="244" width="298" height="38" rx="6" stroke-width="1.2" />
+            <text x="26" y="261" class="cutaway-title" font-size="11" font-weight="600">Planta Baja · Comedor</text>
+            <text x="26" y="275" class="cutaway-sub" font-size="9">Acceso principal peatonal</text>
+          </g>
+
+          <g>
+            <rect class="cutaway-floor is-sub" x="14" y="290" width="352" height="40" rx="6" stroke-width="1.4" stroke-dasharray="5,3" />
+            <text x="26" y="308" class="cutaway-title" font-size="11" font-weight="600">Subsuelo · Estacionamiento</text>
+            <text x="26" y="322" class="cutaway-sub" font-size="9">Nivel subterráneo del edificio FIS</text>
+          </g>
+        </svg>
+
+        <small style="color:var(--text-muted);display:block;">
+          Haz clic en los pisos 3, 4 o 5 del corte vertical o en las pestañas superiores para cambiar el plano activo.
+        </small>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

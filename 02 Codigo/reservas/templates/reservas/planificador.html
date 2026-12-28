@@ -1,0 +1,193 @@
+{% extends "reservas/base.html" %}
+
+{% block title %}Planificador Diario — Reservas FIS{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <header class="page-head">
+      <div>
+        <h1>Planificador diario de espacios</h1>
+        <p>Elige día hábil, hora de inicio y duración; revisa la disponibilidad de 08:00 a 17:00 y reserva directamente.</p>
+      </div>
+      <a href="{% url 'edificio' %}?fecha={{ fecha_str }}" class="btn btn-outline btn-sm">Ver plano del edificio</a>
+    </header>
+
+    <nav class="date-strip" aria-label="Próximos días hábiles">
+      {% for item in dias_strip_items %}
+        <a href="?fecha={{ item.iso }}&tipo={{ tipo|urlencode }}&piso={{ piso|urlencode }}&hora_inicio={{ hora_inicio|urlencode }}&duracion={{ duracion }}&asistentes={{ asistentes }}&equipamiento={{ equipamiento_q|urlencode }}{% if solo_disponibles %}&solo_disponibles=1{% endif %}"
+           class="date-chip {% if item.iso == fecha_str %}active{% endif %}">
+          <span class="chip-day">{{ item.dia_corto }}</span>
+          <span class="chip-num">{{ item.numero }} {{ item.mes_corto }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+
+    <form method="get" class="planner-panel" id="plannerFilterForm">
+      <input type="hidden" id="p_tipo" name="tipo" value="{{ tipo }}" />
+      <input type="hidden" id="p_piso" name="piso" value="{{ piso }}" />
+      <input type="hidden" id="p_dur" name="duracion" value="{{ duracion }}" />
+      <input type="hidden" id="p_hora" name="hora_inicio" value="{{ hora_inicio }}" />
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tipo de espacio</label>
+          <div class="pill-group" role="group" aria-label="Filtrar por tipo de espacio">
+            <button type="submit" name="tipo" value=""
+                    data-set-input="p_tipo" data-set-value="" data-auto-submit="1"
+                    class="pill-toggle {% if not tipo %}active{% endif %}">Todos</button>
+            <button type="submit" name="tipo" value="Laboratorio"
+                    data-set-input="p_tipo" data-set-value="Laboratorio" data-auto-submit="1"
+                    class="pill-toggle {% if tipo == 'Laboratorio' %}active{% endif %}">Laboratorios</button>
+            <button type="submit" name="tipo" value="AreaEstudio"
+                    data-set-input="p_tipo" data-set-value="AreaEstudio" data-auto-submit="1"
+                    class="pill-toggle {% if tipo == 'AreaEstudio' %}active{% endif %}">Áreas de estudio</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Piso</label>
+          <div class="pill-group" role="group" aria-label="Filtrar por piso">
+            <button type="submit" name="piso" value=""
+                    data-set-input="p_piso" data-set-value="" data-auto-submit="1"
+                    class="pill-toggle {% if not piso %}active{% endif %}">Todos</button>
+            <button type="submit" name="piso" value="3"
+                    data-set-input="p_piso" data-set-value="3" data-auto-submit="1"
+                    class="pill-toggle {% if piso == '3' %}active{% endif %}">Piso 3</button>
+            <button type="submit" name="piso" value="4"
+                    data-set-input="p_piso" data-set-value="4" data-auto-submit="1"
+                    class="pill-toggle {% if piso == '4' %}active{% endif %}">Piso 4</button>
+            <button type="submit" name="piso" value="5"
+                    data-set-input="p_piso" data-set-value="5" data-auto-submit="1"
+                    class="pill-toggle {% if piso == '5' %}active{% endif %}">Piso 5</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Duración del turno</label>
+          <div class="pill-group" role="group" aria-label="Duración">
+            <button type="submit" name="duracion" value="60"
+                    data-set-input="p_dur" data-set-value="60" data-auto-submit="1"
+                    class="pill-toggle {% if duracion == 60 %}active{% endif %}">1 h</button>
+            <button type="submit" name="duracion" value="90"
+                    data-set-input="p_dur" data-set-value="90" data-auto-submit="1"
+                    class="pill-toggle {% if duracion == 90 %}active{% endif %}">1 h 30</button>
+            <button type="submit" name="duracion" value="120"
+                    data-set-input="p_dur" data-set-value="120" data-auto-submit="1"
+                    class="pill-toggle {% if duracion == 120 %}active{% endif %}">2 h</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Hora de inicio (franja seleccionada: <strong>{{ hora_inicio }}–{{ hora_fin }}</strong>)</label>
+        <div class="time-slot-grid" role="group" aria-label="Hora de inicio">
+          {% for h in horas_opciones %}
+            <button type="submit" name="hora_inicio" value="{{ h }}"
+                    data-set-input="p_hora" data-set-value="{{ h }}" data-auto-submit="1"
+                    class="time-slot-btn {% if hora_inicio == h %}active{% endif %}">{{ h }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="p_fecha">Fecha específica</label>
+          <input id="p_fecha" type="date" name="fecha" value="{{ fecha_str }}" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="p_asist">Asistentes</label>
+          <input id="p_asist" type="number" name="asistentes" min="1" max="30" value="{{ asistentes }}" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="p_eq">Equipamiento requerido</label>
+          <input id="p_eq" type="text" name="equipamiento" value="{{ equipamiento_q }}" placeholder="Ej. Proyector, PCs, pizarra..." class="form-control" />
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border);margin-top:6px;">
+        <label class="inline-form" style="font-size:.88rem;cursor:pointer;">
+          <input type="checkbox" name="solo_disponibles" value="1" {% if solo_disponibles %}checked{% endif %} />
+          <span>Mostrar solo espacios libres de {{ hora_inicio }} a {{ hora_fin }}</span>
+        </label>
+        <div class="inline-form">
+          <a href="{% url 'planificador' %}" class="btn btn-outline btn-sm">Restablecer</a>
+          <button type="submit" class="btn btn-gold btn-sm">Aplicar filtros</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="section-header">
+      <div>
+        <h2>Espacios para el {{ fecha|date:"d/m/Y" }} ({{ hora_inicio }}–{{ hora_fin }})</h2>
+        <p>{{ total_disponibles }} de {{ resultados|length }} espacios libres en la franja seleccionada.</p>
+      </div>
+      <div class="day-legend">
+        <span><i class="legend-dot" style="background:var(--status-free);"></i>Libre</span>
+        <span><i class="legend-dot" style="background:repeating-linear-gradient(-45deg,#17243d,#17243d 4px,#7da2d6 4px,#7da2d6 8px);"></i>Reservado</span>
+        <span><i class="legend-dot" style="background:repeating-linear-gradient(-45deg,#e3241c,#e3241c 4px,#f5bd45 4px,#f5bd45 8px);"></i>Bloqueo horario</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      {% for item in resultados %}
+        <article class="space-row">
+          <div class="space-row-main">
+            <div class="equip-pills" style="margin-bottom:8px;">
+              <span class="badge {% if item.espacio.tipo == 'Laboratorio' %}badge-lab{% else %}badge-area{% endif %}">
+                {{ item.espacio.etiqueta_tipo }} · Piso {{ item.espacio.piso }}
+              </span>
+              <span class="badge badge-muted">Aforo máx. {{ item.espacio.aforo_maximo }}</span>
+              {% if item.encaja %}
+                <span class="badge badge-area">Libre de {{ hora_inicio }} a {{ hora_fin }}</span>
+              {% else %}
+                <span class="badge badge-warn">Ocupado en {{ hora_inicio }}–{{ hora_fin }}</span>
+              {% endif %}
+              {% if item.espacio.tipo == 'Laboratorio' %}
+                <span class="badge badge-muted">Requiere aval docente para estudiantes</span>
+              {% endif %}
+            </div>
+
+            <h3><a href="{% url 'espacio_detalle' item.espacio.codigo %}?fecha={{ fecha_str }}&hora_inicio={{ hora_inicio }}&hora_fin={{ hora_fin }}&asistentes={{ asistentes }}">{{ item.espacio.codigo }} — {{ item.espacio.nombre }}</a></h3>
+            <p style="font-size:.88rem;color:var(--text-muted);margin-top:4px;">{{ item.espacio.ubicacion }}. {{ item.espacio.descripcion }}</p>
+
+            {% if item.equipos_disponibles %}
+              <div class="equip-pills" style="margin-top:10px;">
+                {% for eq in item.equipos_disponibles|slice:":4" %}
+                  <span class="badge badge-muted">{{ eq.nombre }} ({{ eq.cantidad }})</span>
+                {% endfor %}
+                {% if item.equipos_disponibles|length > 4 %}
+                  <span class="badge badge-muted">+{{ item.equipos_disponibles|length|add:"-4" }} equipos</span>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            <div class="day-bar-wrap">
+              <div class="day-bar-track">
+                {% for seg in item.disp.bloques_visuales %}
+                  <div class="day-seg {{ seg.estado }}" title="{{ seg.detalle }}"></div>
+                {% endfor %}
+              </div>
+              <div class="day-bar-axis"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>17:00</span></div>
+            </div>
+          </div>
+
+          <div class="space-row-aside">
+            <a href="{% url 'espacio_detalle' item.espacio.codigo %}?fecha={{ fecha_str }}&hora_inicio={{ hora_inicio }}&hora_fin={{ hora_fin }}&asistentes={{ asistentes }}"
+               class="btn {% if item.encaja %}btn-gold{% else %}btn-outline{% endif %} btn-sm btn-block">
+              {% if item.encaja %}Solicitar {{ hora_inicio }}–{{ hora_fin }}{% else %}Explorar horarios{% endif %}
+            </a>
+            <small style="color:var(--text-muted);">{{ item.disp.porcentaje_libre }}% disponible el {{ fecha|date:"d/m" }}</small>
+          </div>
+        </article>
+      {% empty %}
+        <div class="empty-state">
+          <h3>No hay espacios que coincidan con estos filtros</h3>
+          <p style="color:var(--text-muted);margin:8px 0 16px;">Reduce la cantidad de asistentes, prueba otra hora de inicio o quita el filtro de equipamiento.</p>
+          <a href="{% url 'planificador' %}" class="btn btn-primary btn-sm">Ver todos los espacios disponibles</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
