@@ -1,14 +1,14 @@
-# Modulo de Alquiler de Laboratorios y Salas de Estudio (Grupo 2)
+# Modulo de Alquiler de Laboratorios y Salas de Estudio Grupo 2
 
 ## Informacion Academica
 
-* Institucion: Escuela Politecnica Nacional (EPN) - Facultad de Ingenieria de Sistemas (FIS)
-* Materia: Ingenieria de Software I (ICCD512)
+* Institucion: Escuela Politecnica Nacional  Facultad de Ingenieria de Sistemas 
+* Materia: Ingenieria de Software I 
 * Paralelo: GR1CC
 * Semestre: 2026-B
 * Docente: Ing. Marcos Raul Cordova Bayas
 * Proyecto Marco: Sistema de Gestion de Recursos y Servicios Universitarios aplicando el estandar ISO/IEC/IEEE 12207:2008
-* Integrantes (Grupo 2):
+* Integrantes:
   * Jair Paez
   * Ricardo Cisneros
   * Josue Calvopina
